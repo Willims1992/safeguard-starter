@@ -1,0 +1,9 @@
+
+.alert-item { display: grid; grid-template-columns: auto 1fr auto; gap: .6rem; align-items: center; padding: .5rem .6rem; border: 1px solid #eee; border-radius: .6rem; background: #fff; box-shadow: var(--shadow); }
+.badge { display: inline-flex; align-items: center; gap: .35rem; padding: .1rem .5rem; font-size: .8rem; border-radius: 999px; border: 1px solid #ddd; }
+.badge.low { color: #0B3C5D; border-color: #0B3C5D33; }
+.badge.medium { color: #2A9D8F; border-color: #2A9D8F33; }
+.badge.high { color: #F4A261; border-color: #F4A26133; }
+.badge.critical { color: #D7263D; border-color: #D7263D33; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }

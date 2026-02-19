@@ -1,0 +1,173 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Safeguard – Community Safety Alert</title>
+  <meta name="description" content="See live safety alerts, report incidents, and get safer routes that avoid hotspots in your area." />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+
+
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/layout.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+  <link rel="stylesheet" href="./css/animations.css" />
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script type="module" src="./js/main.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- HEADER -->
+  <header class="app-header" role="banner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">🛡️</div>
+      <span class="brand-name">Safeguard</span>
+    </div>
+    <nav aria-label="Primary" class="nav">
+      <ul>
+        <li><a href="#map-section">Map</a></li>
+        <li><a href="#alerts-section">Alerts</a></li>
+        <li><a id="open-report" href="#report">Report</a></li>
+        <li><a href="#route-section">Route</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero" aria-label="Intro">
+    <h1>Stay Safe. Stay Informed.</h1>
+    <p>Real-time community safety alerts and safer routes powered by open data.</p>
+    <div class="hero-actions">
+      <button class="btn" id="btn-report">Report Incident</button>
+      <a class="btn btn-secondary" href="#route-section">Get Safe Route</a>
+    </div>
+  </section>
+
+  <!-- MAIN LAYOUT -->
+  <main id="main" role="main" class="layout">
+    <section id="map-section" class="map-section" aria-label="Safety map">
+      <div id="map" class="map" role="region" aria-label="Interactive safety map"></div>
+      <div class="filters" aria-label="Filters">
+        <label>
+          Type
+          <select id="filter-type" multiple aria-label="Filter by incident type">
+            <option value="crime">Crime</option>
+            <option value="accident">Accident</option>
+            <option value="hazard">Hazard</option>
+            <option value="fire">Fire</option>
+            <option value="flood">Flood</option>
+            <option value="medical">Medical</option>
+            <option value="earthquake">Earthquake</option>
+            <option value="other">Other</option>
+          </select>
+        </label>
+        <label>
+          Min Severity
+          <select id="filter-severity" aria-label="Filter by minimum severity">
+            <option value="low">Low</option>
+            <option value="medium" selected>Medium</option>
+            <option value="high">High</option>
+            <option value="critical">Critical</option>
+          </select>
+        </label>
+        <button class="btn btn-ghost" id="btn-apply-filters">Apply</button>
+        <button class="btn btn-ghost" id="btn-clear-filters">Clear</button>
+      </div>
+    </section>
+
+    <aside id="alerts-section" class="alerts" aria-label="Live alerts">
+      <h2>Live Alerts</h2>
+      <ul id="alerts-list" class="alerts-list" aria-live="polite"></ul>
+    </aside>
+
+    <section id="route-section" class="route" aria-label="Safer route">
+      <h2>Get a Safer Route</h2>
+      <form id="route-form" class="route-form" aria-describedby="route-help">
+        <div class="field">
+          <label for="origin">Origin</label>
+          <input id="origin" name="origin" type="text" placeholder="e.g., University of Uyo" required />
+          <div class="suggestions" id="origin-suggestions" role="listbox" aria-label="Origin suggestions"></div>
+        </div>
+        <div class="field">
+          <label for="destination">Destination</label>
+          <input id="destination" name="destination" type="text" placeholder="e.g., Ibom Plaza" required />
+          <div class="suggestions" id="destination-suggestions" role="listbox" aria-label="Destination suggestions"></div>
+        </div>
+        <p id="route-help" class="help">We avoid approved hotspots where possible. Set your OpenRouteService API key in <code>js/api/ors.js</code>.</p>
+        <button class="btn" type="submit">Find Route</button>
+        <button class="btn btn-ghost" type="button" id="clear-route">Clear</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- REPORT MODAL (hidden by default) -->
+  <dialog id="report-modal" class="modal" aria-labelledby="report-title">
+    <form id="report-form" method="dialog">
+      <h2 id="report-title">Report an Incident</h2>
+      <div class="grid">
+        <label>Type
+          <select name="type" id="r-type" required>
+            <option value="crime">Crime</option>
+            <option value="accident">Accident</option>
+            <option value="hazard">Hazard</option>
+            <option value="fire">Fire</option>
+            <option value="flood">Flood</option>
+            <option value="medical">Medical</option>
+            <option value="other">Other</option>
+          </select>
+        </label>
+        <label>Urgency
+          <select name="urgency" id="r-urgency" required>
+            <option value="low">Low</option>
+            <option value="medium" selected>Medium</option>
+            <option value="high">High</option>
+            <option value="critical">Critical</option>
+          </select>
+        </label>
+      </div>
+      <label>Description
+        <textarea id="r-desc" name="description" rows="3" maxlength="280" placeholder="What happened?" required></textarea>
+      </label>
+      <div class="grid">
+        <label>Latitude
+          <input id="r-lat" name="lat" type="number" step="any" required />
+        </label>
+        <label>Longitude
+          <input id="r-lng" name="lng" type="number" step="any" required />
+        </label>
+      </div>
+      <div class="actions">
+        <button class="btn btn-secondary" type="button" id="pick-on-map">Pick on Map</button>
+        <button class="btn" type="submit" id="submit-report" value="default">Submit</button>
+        <button class="btn btn-ghost" type="button" value="cancel">Cancel</button>
+      </div>
+      <p class="help">Submissions are stored locally and require admin approval inside this demo.</p>
+    </form>
+  </dialog>
+
+  <!-- FOOTER -->
+  <footer class="app-footer">
+    <div class="footer-inner">
+      <p>&copy; 2026 Safeguard</p>
+      <nav aria-label="Footer">
+        <ul>
+          <li><a href="#">About</a></li>
+          <li><a href="#">Privacy</a></li>
+          <li><a href="#">Accessibility</a></li>
+          <li><a href="#">Contact</a></li>
+        </ul>
+      </nav>
+    </div>
+  </footer>
+ 
+</body>
+</html>
