@@ -1,10 +1,10 @@
 import { getState, subscribe } from '../core/store.js';
 
-let map;
-let markers = [];
+let map;           // singleton map instance
+let markers = [];  // current markers on map
 let routeLayer;
 let isPicking = false;
-let pickBtn; // cache the "Pick on Map" button for UX updates
+let pickBtn;
 
 const SEV_COLOR = {
   critical: '#D7263D',
@@ -14,20 +14,65 @@ const SEV_COLOR = {
   default: '#0B3C5D'
 };
 
-export function initMap() {
-  const s = getState();
+/* ---------------- Basemap with automatic fallback ---------------- */
 
+const TILE_SOURCES = [
+  {
+    // Carto Light (robust CDN)
+    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+    attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
+  },
+  {
+    // Esri World Street Map (very reliable)
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    attribution: 'Tiles © Esri — Sources: Esri, HERE, Garmin, USGS, Intermap, etc.'
+  },
+  {
+    // OSM.de mirror (alternative OSM host)
+    url: 'https://{s}.tile.openstreetmap.de/{z}/{x}/{y}.png',
+    attribution: '&copy; OpenStreetMap contributors'
+  }
+];
+
+function addTilesWithFallback(targetMap, i = 0) {
+  const { url, attribution } = TILE_SOURCES[i];
+  const tl = L.tileLayer(url, { maxZoom: 19, attribution });
+
+  let errorCount = 0;
+  tl.on('tileerror', () => {
+    errorCount++;
+    if (errorCount >= 3 && i < TILE_SOURCES.length - 1) {
+      console.warn('Tile source failing, switching to fallback:', TILE_SOURCES[i + 1].url);
+      targetMap.removeLayer(tl);
+      addTilesWithFallback(targetMap, i + 1);
+    }
+  });
+
+  tl.addTo(targetMap);
+  console.log('Basemap active:', url);
+  return tl;
+}
+
+/* ---------------- Map init & wiring ---------------- */
+
+export function initMap() {
+  // Idempotent guard: don't crash if called twice
+  if (map) return map;
+
+  const s = getState();
   map = L.map('map').setView([s.map.center.lat, s.map.center.lng], s.map.zoom);
 
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; OpenStreetMap contributors'
-  }).addTo(map);
+  // ✅ Use resilient basemap (Carto → Esri → OSM.de)
+  addTilesWithFallback(map);
 
-  // Cache pick button for label toggling
+  // If container size changes after init, ensure Leaflet recalculates
+  setTimeout(() => { try { map.invalidateSize(); } catch (_) { } }, 0);
+  window.addEventListener('resize', () => { try { map.invalidateSize(); } catch (_) { } });
+
+  // Cache pick button (optional)
   pickBtn = document.getElementById('pick-on-map');
 
-  // Map click handler for coordinate picking
+  // Click-to-pick behavior
   map.on('click', (e) => {
     if (!isPicking) return;
     const latInput = document.getElementById('r-lat');
@@ -39,11 +84,16 @@ export function initMap() {
     setPicking(false);
   });
 
-  // Re-render markers whenever state changes
+  // Re-render markers when state changes
   subscribe('state:changed', () => refreshMarkers());
 
   // Initial render
   refreshMarkers();
+
+  // Debug handle so you can test from the Console without reinitializing
+  window.__map = map;
+
+  return map;
 }
 
 export function startPickLocation() {
@@ -108,6 +158,8 @@ function addIncidentMarker(incident, latlng) {
     fillOpacity: 1,
     color: '#083248',
     weight: 1
+    // If you want to pulse critical markers:
+    // className: (getSeverity(incident) === 'critical' ? 'marker-pulse' : '')
   }).addTo(map);
 
   const title = incident.type ? String(incident.type).toUpperCase() : 'ALERT';
@@ -127,10 +179,7 @@ function severityColor(level) {
   return SEV_COLOR[level] || SEV_COLOR.default;
 }
 
-/** Accept both shapes:
- *  A) { coords:{lat,lng}, ... }
- *  B) { lat, lng, ... }
- */
+/** Accept { coords:{lat,lng} } or { lat, lng } */
 function getLatLng(i) {
   const lat = Number.isFinite(i?.coords?.lat) ? i.coords.lat : i.lat;
   const lng = Number.isFinite(i?.coords?.lng) ? i.coords.lng : i.lng;
@@ -139,7 +188,7 @@ function getLatLng(i) {
   return { lat, lng };
 }
 
-/** Accept both: urgency | severity */
+/** Accept urgency | severity */
 function getSeverity(i) {
   return i.urgency || i.severity || 'low';
 }
@@ -147,17 +196,12 @@ function getSeverity(i) {
 function filterPredicate(i, f) {
   const sevOrder = ['low', 'medium', 'high', 'critical'];
 
-  if (f.types && f.types.length && !f.types.includes(i.type)) {
-    return false;
-  }
+  if (f.types && f.types.length && !f.types.includes(i.type)) return false;
 
   const iSev = getSeverity(i);
   const minSev = f.minSeverity || 'low';
-  if (sevOrder.indexOf(iSev) < sevOrder.indexOf(minSev)) {
-    return false;
-  }
+  if (sevOrder.indexOf(iSev) < sevOrder.indexOf(minSev)) return false;
 
-  // Approved items and external API items show on map
   return i.status === 'approved' || i.source === 'api' || i._source === 'usgs';
 }
 
