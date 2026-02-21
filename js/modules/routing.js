@@ -1,5 +1,6 @@
+// js/modules/routing.js
 import { geocode } from '../api/nominatim.js';
-import { route } from '../api/ors.js';
+import { route, snapPoint } from '../api/ors.js';
 import { drawRouteFromGeoJSON, clearRoute } from './map.js';
 
 export function bindRouting() {
@@ -12,7 +13,7 @@ export function bindRouting() {
 
   if (!form || !origin || !destination || !originSug || !destSug || !clearBtn) return;
 
-  let chosenOrigin = null; // { lat, lon, display_name, ... }
+  let chosenOrigin = null; // { lat, lon, display_name }
   let chosenDest = null;
 
   bindSuggest(origin, originSug, (pick) => { chosenOrigin = pick; });
@@ -21,8 +22,8 @@ export function bindRouting() {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
 
-    // Fallback: if user typed but didn't click a suggestion, try a one-shot geocode
     try {
+      // If user typed but didn't click a suggestion, do a one-shot geocode
       if (!chosenOrigin && origin.value.trim().length >= 3) {
         const [o] = await geocode(origin.value.trim());
         if (o) chosenOrigin = o;
@@ -31,26 +32,28 @@ export function bindRouting() {
         const [d] = await geocode(destination.value.trim());
         if (d) chosenDest = d;
       }
-    } catch {
-      // ignore; handled by validation below
-    }
 
-    if (!chosenOrigin || !chosenDest) {
-      alert('Please pick origin and destination from the suggestions.');
-      return;
-    }
+      if (!chosenOrigin || !chosenDest) {
+        alert('Please pick origin and destination from the suggestions.');
+        return;
+      }
 
-    try {
-      const json = await route(
-        { lat: +chosenOrigin.lat, lng: +chosenOrigin.lon },
-        { lat: +chosenDest.lat, lng: +chosenDest.lon }
-      );
+      // Convert geocode results to lng/lat objects
+      const rawFrom = { lng: +chosenOrigin.lon, lat: +chosenOrigin.lat };
+      const rawTo = { lng: +chosenDest.lon, lat: +chosenDest.lat };
+
+      // 🔧 Pre-snap both ends to routable vertices (fixes 2010 snapping errors)
+      let from = rawFrom, to = rawTo;
+      try { from = await snapPoint(rawFrom, 'driving-car'); } catch (e1) { console.warn('snap origin failed:', e1.message); }
+      try { to = await snapPoint(rawTo, 'driving-car'); } catch (e2) { console.warn('snap dest failed:', e2.message); }
+
+      // Request route with increased maximum_snapping_distance in the body
+      const json = await route(from, to, { preference: 'recommended' });
       if (!json?.features?.length) throw new Error('No route found');
       drawRouteFromGeoJSON(json);
     } catch (err) {
-      const message = err?.message || 'Routing failed.';
-      alert(`${message} Make sure your OpenRouteService API key is set in js/api/ors.js`);
-      console.error('ORS error:', err);
+      alert(err?.message || 'Routing failed. Check console for details.');
+      console.error('ORS route error:', err);
     }
   });
 
@@ -95,7 +98,7 @@ function bindSuggest(input, container, onPick) {
     }, 300);
   });
 
-  // Keyboard navigation for the suggestion list
+  // Keyboard navigation for suggestions
   input.addEventListener('keydown', (e) => {
     if (!items.length) return;
     const ul = container.querySelector('ul[role="listbox"]');
@@ -127,7 +130,7 @@ function bindSuggest(input, container, onPick) {
 
   function renderList(results) {
     container.innerHTML = '';
-    items = results.slice(0, 8); // cap results
+    items = results.slice(0, 8);
     if (!items.length) return;
 
     const ul = document.createElement('ul');
