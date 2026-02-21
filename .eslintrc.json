@@ -1,14 +1,76 @@
 
 {
-  "env": { "browser": true, "es2021": true },
-  "extends": ["eslint:recommended"],
-  "parserOptions": { "ecmaVersion": 12, "sourceType": "module" },
+  "env": {
+    "browser": true,
+    "es2021": true
+  },
+  "extends": [
+    "eslint:recommended"
+  ],
+  "parserOptions": {
+    "ecmaVersion": "latest",
+    "sourceType": "module"
+  },
+  "globals": {
+    "L": "readonly",
+    "crypto": "readonly",
+    "structuredClone": "readonly",
+    "localStorage": "readonly",
+    "fetch": "readonly",
+    "alert": "readonly",
+    "console": "readonly"
+  },
   "rules": {
-    "no-unused-vars": ["error", { "argsIgnorePattern": "^_" }],
+    "no-unused-vars": [
+      "error",
+      {
+        "argsIgnorePattern": "^_",
+        "ignoreRestSiblings": true
+      }
+    ],
     "no-undef": "error",
-    "no-console": ["warn", { "allow": ["warn", "error"] }],
+    "no-console": [
+      "warn",
+      {
+        "allow": [
+          "warn",
+          "error"
+        ]
+      }
+    ],
     "eqeqeq": "error",
     "curly": "error",
-    "semi": ["error", "always"]
-  }
+    "semi": [
+      "error",
+      "always"
+    ],
+    /* Modern JS hygiene */
+    "no-var": "error",
+    "prefer-const": [
+      "error",
+      {
+        "destructuring": "all"
+      }
+    ],
+    "object-shorthand": [
+      "warn",
+      "always"
+    ],
+    "prefer-arrow-callback": [
+      "warn"
+    ],
+    "arrow-body-style": [
+      "warn",
+      "as-needed"
+    ],
+    "no-shadow": [
+      "warn"
+    ]
+  },
+  "ignorePatterns": [
+    "dist/",
+    "build/",
+    "coverage/",
+    "node_modules/"
+  ]
 }

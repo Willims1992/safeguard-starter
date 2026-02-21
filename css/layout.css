@@ -21,3 +21,22 @@
 .suggestions ul { position: absolute; z-index: 10; background: #fff; border: 1px solid #ddd; border-radius: .5rem; width: 100%; list-style: none; margin: 0; padding: .25rem; box-shadow: var(--shadow); }
 .suggestions li { padding: .4rem .5rem; cursor: pointer; border-radius: .35rem; }
 .suggestions li:hover { background: var(--bg-soft); }
+
+/* Make alerts list scrollable next to the map on desktop */
+@media (min-width: 981px) {
+    .alerts-list {
+        max-height: 520px;
+        overflow: auto;
+    }
+}
+
+/* Improve keyboard focus in suggestions */
+.suggestions li:focus {
+    outline: 2px solid var(--color-primary);
+    background: var(--bg-soft);
+}
+
+/* Ensure the map is treated as a block for consistent spacing */
+.map {
+    display: block;
+}
